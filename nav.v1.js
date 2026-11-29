@@ -3,7 +3,9 @@
  *
  * 화면 왼쪽 아래의 작은 네모 버튼(▦)을 누르면 앱 목록이 뜨고, 고르면 그 앱으로 이동해요.
  * 앱 화면·글꼴과 서로 영향을 주지 않게 따로 떨어진 영역(shadow DOM) 안에 그려요.
- * 앱을 추가하려면 아래 APPS에 한 줄 넣으세요. [폴더 이름, 보이는 이름, 아이콘이 있으면 1]
+ * 앱 목록은 자동(2026-11-29): GitHub에서 Pages가 켜진 공개 저장소를 받아 와요(6시간에 한 번, 모든 앱이 같은 저장 'jj:navApps'를 같이 씀).
+ *   새 저장소를 만들고 Pages만 켜면 메뉴 맨 뒤에 저절로 생겨요(이름은 그 앱 manifest의 short_name, 아이콘은 icon-192.png, 없으면 글자).
+ *   아래 APPS는 '순서와 이름표'예요: 여기 있는 앱은 이 순서·이름으로, 없는 앱은 뒤에 붙어요. 메뉴에서 빼려면 HIDE에 넣으세요.
  * 통합앱 aall도 이 목록을 그대로 써요(data-ui="off"로 불러서 버튼은 안 그림).
  */
 (function (root) {
@@ -15,9 +17,36 @@
     ['dodo', '일기', 1], ['nono', '가계부', 1], ['bdbd', '식단', 1], ['prps', '기획서', 1], ['plpl', '플롯', 1], ['shsh', '초단편', 1], ['smsm', '심즈', 1], ['sscc', '심즈CC', 1], ['lvlv', '덕질', 1], ['fsfs', '레트로', 1],
     ['mnmn', '관리', 0], ['ogog', '뷰어', 0]
   ];
-  root.JJ_APPS = APPS.map(function (a) { return a.slice(); });   // aall(통합앱)이 목록을 가져다 써요
+  var HIDE = ['aall', 'pmpm', 'analoguesoul', 'jjojjolonglong-sudo.github.io'];   // 메뉴에 안 보일 저장소 (aall=통합앱 자신, pmpm=친구들과 쓰는 독립 앱, analoguesoul=쉬는 중)
+  var USER = 'jjojjolonglong-sudo', KEY = 'jj:navApps', TTL = 216e5;   // 6시간
+  function readC() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  /* 고정 목록(APPS) + 자동으로 찾은 앱 합치기. GitHub 목록이 있으면 거기 없는(지운) 앱은 뺌 */
+  function merged() {
+    var c = readC(), out = [], seen = {}, live = c && c.list ? c.list.reduce(function (m, x) { m[x.k] = x; return m; }, {}) : null;
+    APPS.forEach(function (a) { if (HIDE.indexOf(a[0]) >= 0 || (live && !live[a[0]])) return; out.push(a.slice()); seen[a[0]] = 1; });
+    if (c && c.list) c.list.forEach(function (x) { if (seen[x.k] || HIDE.indexOf(x.k) >= 0) return; out.push([x.k, x.n || x.k, 1]); seen[x.k] = 1; });
+    return out;
+  }
+  var LIST = merged();
+  root.JJ_APPS = LIST.map(function (a) { return a.slice(); });   // aall(통합앱)이 목록을 가져다 써요
+  var site0 = 'https://' + USER + '.github.io/';
+  async function sync() {
+    var c = readC(); if (c && Date.now() - c.at < TTL) return false;
+    try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), list: c && c.list || null })); } catch (e) {}   // 여러 앱이 동시에 묻지 않게 먼저 표시
+    var r = await fetch('https://api.github.com/users/' + USER + '/repos?per_page=100&sort=created'); if (!r.ok) return false;
+    var repos = (await r.json()).filter(function (x) { return x.has_pages && !x.archived && !x.fork; }).sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; });
+    var old = (c && c.list || []).reduce(function (m, x) { m[x.k] = x; return m; }, {}), known = APPS.reduce(function (m, a) { m[a[0]] = a[1]; return m; }, {});
+    var list = await Promise.all(repos.map(async function (x) {
+      var k = x.name; if (known[k]) return { k: k, n: known[k] }; if (old[k] && old[k].n && old[k].n !== k) return old[k];
+      var n = k; try { var m = await (await fetch(site0 + k + '/manifest.webmanifest', { cache: 'no-cache' })).json(); n = (m.short_name && m.short_name !== k ? m.short_name : (m.name || '').replace(new RegExp('^' + k + '\\s*'), '')) || k; } catch (e) {}
+      return { k: k, n: n };
+    }));
+    if (!list.length) return false;
+    try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
+    LIST = merged(); root.JJ_APPS = LIST.map(function (a) { return a.slice(); }); return true;
+  }
   var sc = document.currentScript;
-  if (sc && sc.dataset && sc.dataset.ui === 'off') return;        // 목록만 필요할 때: <script ... data-ui="off">
+  if (sc && sc.dataset && sc.dataset.ui === 'off') { setTimeout(function () { sync().catch(function () {}); }, 4000); return; }   // 목록만 필요할 때: <script ... data-ui="off">
   var cur = (sc && sc.dataset && sc.dataset.app) || (root.Core && root.Core.app) || '';
   var site = (sc && sc.src ? sc.src : 'https://jjojjolonglong-sudo.github.io/mnmn/nav.v1.js').replace(/[^/]*\/[^/]*$/, '');   // …github.io/
 
@@ -26,11 +55,11 @@
     var host = document.createElement('div'); host.id = 'jj-nav';
     host.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:0;z-index:2147483000';
     var sh = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-    var tiles = APPS.map(function (a) {
-      var on = a[0] === cur ? ' on' : '';
-      var ic = a[2] ? '<img src="' + site + a[0] + '/icon-192.png" alt="" loading="lazy">' : '<span class="tx">' + a[0].slice(0, 2) + '</span>';
+    function tiles() { return LIST.map(function (a) {
+      var on = a[0] === cur ? ' on' : '', tx = '<span class="tx">' + a[0].slice(0, 2) + '</span>';
+      var ic = a[2] ? '<img src="' + site + a[0] + '/icon-192.png" alt="" loading="lazy" onerror="this.outerHTML=\'' + tx.replace(/"/g, '&quot;') + '\'">' : tx;
       return '<a class="t' + on + '" href="' + site + a[0] + '/">' + ic + '<b>' + a[1] + '</b></a>';
-    }).join('');
+    }).join(''); }
     sh.innerHTML =
       '<style>' +
       ':host{all:initial}' +
@@ -47,7 +76,7 @@
       '.t b{font-size:11px;line-height:1.2;font-weight:500;white-space:nowrap}' +
       '@media print{.b,.p{display:none!important}}' +
       '</style>' +
-      '<div class="p" part="panel">' + tiles + '</div>' +
+      '<div class="p" part="panel">' + tiles() + '</div>' +
       '<button class="b" type="button" aria-label="앱 이동" title="앱 이동"><i>' + '<u></u>'.repeat(9) + '</i></button>';
     var b = sh.querySelector('.b'), p = sh.querySelector('.p');
     function set(o) { p.classList.toggle('on', o); b.classList.toggle('on', o); }
@@ -56,6 +85,8 @@
     document.addEventListener('click', function () { set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
     document.body.appendChild(host);
+    /* 앱 화면이 다 뜬 뒤 천천히 목록 확인 → 새 앱이 생겼으면 메뉴를 다시 그림 */
+    setTimeout(function () { sync().then(function (ch) { if (ch) p.innerHTML = tiles(); }).catch(function () {}); }, 4000);
   }
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
 })(typeof window !== 'undefined' ? window : globalThis);
