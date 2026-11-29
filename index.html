@@ -97,12 +97,13 @@ async function scan(){   // 해시 → {'테이블.컬럼': 개수}
 
 
 /* ---------- 원본 폴더 (앱마다 따로 지정) ---------- */
-const DIR_APPS=[['','공통 (기본)'],['didi','didi 일기'],['mvmv','mvmv 영상'],['lvlv','lvlv 덕질노트'],['smsm','smsm 심즈']];
+const DIR_APPS=[['','공통 (기본)'],['didi','didi 일기'],['mvmv','mvmv 영상'],['lvlv','lvlv 덕질노트'],['smsm','smsm 심즈'],['smsm-s4','smsm 심즈4 게임 폴더 (The Sims 4 폴더 — 갤러리 기본 사진용, 읽기만)']];
+const NO_FALLBACK=['smsm-s4'];   // 원본 폴더가 아니라 다른 용도의 폴더: 공통 폴더로 대신하지 않음
 const ROUTE={didi_log:'didi',didi_index:'didi',didi_category:'didi',mvmv_scene:'mvmv',lvlv_image:'lvlv',smsm_album:'smsm'};   // 원본이 저장되는 테이블 → 앱
 async function loadDirs(){
   const out=[];
   for(const [app,label] of DIR_APPS){
-    const own=await Media.folder.own(app),eff=await Media.folder.saved(app);
+    const own=await Media.folder.own(app),eff=NO_FALLBACK.includes(app)?own:await Media.folder.saved(app);
     let perm='';if(eff&&typeof eff.queryPermission==='function')perm=await eff.queryPermission({mode:'readwrite'});
     out.push({app,label,own:own?own.name:'',eff:eff?eff.name:'',perm,fallback:!own&&!!eff&&!!app});
   }
