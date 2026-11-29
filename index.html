@@ -100,11 +100,13 @@ async function scan(){   // 해시 → {'테이블.컬럼': 개수}
 const DIR_APPS=[['','공통 (기본)'],['didi','didi 일기'],['mvmv','mvmv 영상'],['lvlv','lvlv 덕질노트'],['smsm','smsm 심즈'],['smsm-s4','smsm 심즈4 게임 폴더 (The Sims 4 폴더 — 갤러리 기본 사진용, 읽기만)']];
 const NO_FALLBACK=['smsm-s4'];   // 원본 폴더가 아니라 다른 용도의 폴더: 공통 폴더로 대신하지 않음
 const ROUTE={didi_log:'didi',didi_index:'didi',didi_category:'didi',mvmv_scene:'mvmv',lvlv_image:'lvlv',smsm_album:'smsm'};   // 원본이 저장되는 테이블 → 앱
+/* 구글 드라이브 폴더가 응답하지 않으면 권한 확인이 끝없이 멈출 수 있어서, 칸마다 5초까지만 기다려요 */
+const tmo=(p,ms,v)=>Promise.race([Promise.resolve(p).catch(()=>v),new Promise(r=>setTimeout(()=>r(v),ms))]);
 async function loadDirs(){
   const out=[];
   for(const [app,label] of DIR_APPS){
-    const own=await Media.folder.own(app),eff=NO_FALLBACK.includes(app)?own:await Media.folder.saved(app);
-    let perm='';if(eff&&typeof eff.queryPermission==='function')perm=await eff.queryPermission({mode:'readwrite'});
+    const own=await tmo(Media.folder.own(app),5000,null),eff=NO_FALLBACK.includes(app)?own:await tmo(Media.folder.saved(app),5000,null);
+    let perm='';if(eff&&typeof eff.queryPermission==='function')perm=await tmo(eff.queryPermission({mode:'readwrite'}),5000,'timeout');
     out.push({app,label,own:own?own.name:'',eff:eff?eff.name:'',perm,fallback:!own&&!!eff&&!!app});
   }
   return out;
@@ -112,7 +114,7 @@ async function loadDirs(){
 function vDir(){
   if(!Media.folder.supported)return '<div class="sum">이 브라우저에서는 폴더를 지정할 수 없어요. PC의 Chrome이나 Edge에서 열어 주세요.</div>';
   return `<div class="sum">원본 사진을 모아 둘 PC 폴더를 앱마다 정해요. 앱 전용 폴더를 정하지 않은 앱은 "공통" 폴더를 써요. 이 폴더 지정은 이 PC·이 브라우저에만 저장돼요.</div>
-  ${S.dirs.map(d=>`<div class="row"><div class="t"><b>${E(d.label)}</b><br>${d.own?'📁 '+E(d.own):d.fallback?'공통 폴더 사용'+(d.eff?' ('+E(d.eff)+')':''):d.eff?'':'지정 안 됨'}${d.eff?(d.perm==='granted'?' · ✅ 권한 있음':' · ⚠️ 권한 필요'):''}</div>
+  ${S.dirs.map(d=>`<div class="row"><div class="t"><b>${E(d.label)}</b><br>${d.own?'📁 '+E(d.own):d.fallback?'공통 폴더 사용'+(d.eff?' ('+E(d.eff)+')':''):d.eff?'':'지정 안 됨'}${d.eff?(d.perm==='granted'?' · ✅ 권한 있음':d.perm==='timeout'?' · ⏳ 폴더가 응답하지 않아요(드라이브 확인 중일 수 있어요)':' · ⚠️ 권한 필요'):''}</div>
     <button data-a="dset" data-app="${E(d.app)}">폴더 지정</button>${d.eff&&d.perm!=='granted'?`<button data-a="dperm" data-app="${E(d.app)}">권한 허용</button>`:''}${d.own?`<button data-a="dclr" data-app="${E(d.app)}">해제</button>`:''}</div>`).join('')}
   <h3>원본 받기</h3><div class="hint">폰에서 올려서 서버에 대기 중인 원본을 각 앱의 폴더로 가져오고 서버에서는 비워요. 가져오기 전에 위 폴더들의 권한이 "있음"이어야 해요.</div>
   <button data-a="dpull">원본 받기</button><div id="dmsg" class="hint"></div>`;
