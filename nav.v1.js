@@ -14,10 +14,10 @@
   var APPS = [
     ['didi', '다이어리', 1], ['bkbk', '독서', 1], ['mvmv', '영상', 1], ['cdcd', '음악', 1],
     ['wkwk', '소설', 1], ['tdtd', '집필', 1], ['diti', '사전', 1], ['mgwg', '디저트', 1],
-    ['dodo', '일기', 1], ['nono', '가계부', 1], ['bdbd', '식단', 1], ['prps', '기획서', 1], ['plpl', '플롯', 1], ['shsh', '초단편', 1], ['smsm', '심즈', 1], ['sscc', '심즈CC', 1], ['lvlv', '덕질', 1], ['fsfs', '레트로', 1],
+    ['dodo', '일기', 1], ['nono', '가계부', 1], ['bdbd', '식단', 1], ['prps', '기획서', 1], ['shsh', '초단편', 1], ['smsm', '심즈', 1], ['sscc', '심즈CC', 1], ['lvlv', '덕질', 1], ['fsfs', '레트로', 1],
     ['mnmn', '관리', 0], ['ogog', '뷰어', 0]
   ];
-  var HIDE = ['aall', 'pmpm', 'analoguesoul', 'jjojjolonglong-sudo.github.io'];   // 메뉴에 안 보일 저장소 (aall=통합앱 자신, pmpm=친구들과 쓰는 독립 앱, analoguesoul=쉬는 중)
+  var HIDE = ['aall', 'pmpm', 'analoguesoul', 'plpl', 'jjojjolonglong-sudo.github.io'];   // 메뉴에 안 보일 저장소 (aall=통합앱 자신, pmpm=친구들과 쓰는 독립 앱, analoguesoul=쉬는 중, plpl=기획서(prps)에 합쳐짐 2026-12-05)
   var USER = 'jjojjolonglong-sudo', KEY = 'jj:navApps', TTL = 216e5;   // 6시간
   function readC() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   /* 고정 목록(APPS) + 자동으로 찾은 앱 합치기. GitHub 목록이 있으면 거기 없는(지운) 앱은 뺌 */
