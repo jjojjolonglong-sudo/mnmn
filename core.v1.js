@@ -85,11 +85,31 @@
     var s = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000, user: { id: j.user && j.user.id, email: j.user && j.user.email } };
     setSes(s); return s;
   }
+  /* 로그인 새로 받기는 한 번에 하나만 (2026-12-21)
+     같은 주소의 여러 앱·탭·aall 안 앱들이 동시에 같은 열쇠(refresh token)로 새로 받으면
+     먼저 받은 쪽 말고는 'Refresh Token Not Found'가 나요 → 브라우저 잠금(navigator.locks)으로 차례대로.
+     잠금 이름은 supabase-js(didi 예전·wkwk·cdcd)와 같은 'lock:jjojjo_ses'라 그 앱들과도 차례를 지켜요. */
+  async function refreshSafe(failed) {
+    var run = async function () {
+      var s = ses(); if (!s) throw new Error('로그인이 필요해요');
+      /* 기다리는 사이 다른 앱이 이미 새로 받았으면 그걸 씀 */
+      if (failed ? s.access_token !== failed : s.expires_at - Date.now() > 60000) return s;
+      try { return await gotrue('refresh_token', { refresh_token: s.refresh_token }); }
+      catch (e) {
+        var n = ses();
+        if (n && n.refresh_token !== s.refresh_token) return n;   // 그사이 다른 곳에서 새로 받음
+        if (/refresh token/i.test(e.message || '')) { setSes(null); throw new Error('로그인이 풀렸어요. 다시 로그인해 주세요.'); }
+        throw e;
+      }
+    };
+    try { if (navigator.locks && navigator.locks.request) return await navigator.locks.request('lock:' + KEY, run); } catch (e) { if (!/lock/i.test(e && e.name || '')) throw e; }
+    return run();
+  }
   var rf = null;
   async function token() {
     var s = ses(); if (!s) throw new Error('로그인이 필요해요');
     if (s.expires_at - Date.now() < 60000) {
-      rf = rf || gotrue('refresh_token', { refresh_token: s.refresh_token }).finally(function () { rf = null; });
+      rf = rf || refreshSafe().finally(function () { rf = null; });
       s = await rf;
     }
     return s.access_token;
@@ -107,8 +127,9 @@
       var o = {}; for (var p in opts) o[p] = opts[p]; o.headers = h;
       return fetch(SB + '/rest/v1/' + path, o);
     };
+    var used = (ses() || {}).access_token;
     var r = await go();
-    if (r.status === 401) { var s = ses(); if (s) { await gotrue('refresh_token', { refresh_token: s.refresh_token }); r = await go(); } }
+    if (r.status === 401 && ses()) { await refreshSafe(used); r = await go(); }
     if (!r.ok) { var m; try { var j = await r.json(); m = j.message || JSON.stringify(j); } catch (e) { m = 'HTTP ' + r.status; } throw new Error(m); }
     return r.status === 204 ? null : r.json().catch(function () { return null; });
   }
