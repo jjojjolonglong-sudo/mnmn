@@ -3,7 +3,7 @@
  *
  * 화면 왼쪽 아래의 작은 네모 버튼(▦)을 누르면 앱 목록이 뜨고, 고르면 그 앱으로 이동해요.
  * 앱 화면·글꼴과 서로 영향을 주지 않게 따로 떨어진 영역(shadow DOM) 안에 그려요.
- * 앱 목록은 자동(2026-11-29): GitHub에서 Pages가 켜진 공개 저장소를 받아 와요(6시간에 한 번, 모든 앱이 같은 저장 'jj:navApps'를 같이 씀).
+ * 앱 목록은 자동(2026-11-29): GitHub에서 Pages가 켜진 공개 저장소를 받아 와요(1시간에 한 번, 모든 앱이 같은 저장 'jj:navApps'를 같이 씀).
  *   새 저장소를 만들고 Pages만 켜면 메뉴 맨 뒤에 저절로 생겨요(이름은 그 앱 manifest의 short_name, 아이콘은 icon-192.png, 없으면 글자).
  *   아래 APPS는 '순서와 이름표'예요: 여기 있는 앱은 이 순서·이름으로, 없는 앱은 뒤에 붙어요. 메뉴에서 빼려면 HIDE에 넣으세요.
  * 통합앱 aall도 이 목록을 그대로 써요(data-ui="off"로 불러서 버튼은 안 그림).
@@ -14,11 +14,11 @@
   var APPS = [
     ['didi', '다이어리', 1], ['bkbk', '독서', 1], ['mvmv', '영상', 1], ['cdcd', '음악', 1],
     ['wkwk', '소설', 1], ['tdtd', '집필', 1], ['diti', '사전', 1], ['mgwg', '디저트', 1],
-    ['dodo', '일기', 1], ['nono', '가계부', 1], ['bdbd', '식단', 1], ['prps', '기획서', 1], ['shsh', '초단편', 1], ['smsm', '심즈', 1], ['sscc', '심즈CC', 1], ['lvlv', '덕질', 1], ['fsfs', '레트로', 1],
+    ['dodo', '일기', 1], ['nono', '가계부', 1], ['bdbd', '식단', 1], ['prps', '기획서', 1], ['shsh', '초단편', 1], ['chch', '캐릭터', 1], ['nmnm', '인명사전', 1], ['smsm', '심즈', 1], ['sscc', '심즈CC', 1], ['lvlv', '덕질', 1], ['fsfs', '레트로', 1],
     ['mnmn', '관리', 0], ['ogog', '뷰어', 0]
   ];
   var HIDE = ['aall', 'pmpm', 'analoguesoul', 'plpl', 'jjojjolonglong-sudo.github.io'];   // 메뉴에 안 보일 저장소 (aall=통합앱 자신, pmpm=친구들과 쓰는 독립 앱, analoguesoul=쉬는 중, plpl=기획서(prps)에 합쳐짐 2026-12-05)
-  var USER = 'jjojjolonglong-sudo', KEY = 'jj:navApps', TTL = 216e5;   // 6시간
+  var USER = 'jjojjolonglong-sudo', KEY = 'jj:navApps', TTL = 36e5;   // 1시간 (2026-12-21: 6시간 → 1시간)
   function readC() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   /* 고정 목록(APPS) + 자동으로 찾은 앱 합치기. GitHub 목록이 있으면 거기 없는(지운) 앱은 뺌 */
   function merged() {
